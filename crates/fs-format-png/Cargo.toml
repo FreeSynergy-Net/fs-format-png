@@ -1,0 +1,20 @@
+[package]
+name = "fs-format-png"
+description = "The PNG format of FreeSynergy, the writing side: a raw picture in, the bytes of a deterministic PNG out, no text chunks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-object-raster.workspace = true
+
+# Foreign code, used unchanged: the encoder behind `write`.
+png.workspace = true
+
+[lints]
+workspace = true
