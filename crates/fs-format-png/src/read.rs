@@ -50,7 +50,7 @@ pub fn read(bytes: &[u8]) -> Result<Read, PngProblem> {
         ColorType::Indexed => return Err(PngProblem::Corrupt),
     };
     // Both sizes count; ONE buffer of the final size holds the decoded rows at its front and is widened in place (grey x3, grey-alpha x2).
-    let decoded = usize::try_from(width)
+    let decoded_size = usize::try_from(width)
         .ok()
         .and_then(|w| w.checked_mul(usize::try_from(height).ok()?))
         .and_then(|pixels| pixels.checked_mul(channels))
@@ -61,12 +61,12 @@ pub fn read(bytes: &[u8]) -> Result<Read, PngProblem> {
         .ok_or(PngProblem::TooLarge)?;
     let mut buffer = vec![0; total];
     let frame = reader
-        .next_frame(&mut buffer[..decoded])
+        .next_frame(&mut buffer[..decoded_size])
         .map_err(|_| PngProblem::Corrupt)?;
-    if frame.buffer_size() != decoded {
+    if frame.buffer_size() != decoded_size {
         return Err(PngProblem::Corrupt);
     }
-    widen_in_place(color, &mut buffer, decoded);
+    widen_in_place(color, &mut buffer, decoded_size);
     let raster = Raster::new(width, height, output, buffer).map_err(|_| PngProblem::Corrupt)?;
     Ok(Read {
         raster,
@@ -75,16 +75,16 @@ pub fn read(bytes: &[u8]) -> Result<Read, PngProblem> {
 }
 
 /// Grey becomes red = green = blue, from the back so no byte is overwritten before it is read; the rest is already rgb or rgba.
-fn widen_in_place(color: ColorType, buffer: &mut [u8], decoded: usize) {
+fn widen_in_place(color: ColorType, buffer: &mut [u8], decoded_size: usize) {
     match color {
         ColorType::Grayscale => {
-            for at in (0..decoded).rev() {
+            for at in (0..decoded_size).rev() {
                 let grey = buffer[at];
                 buffer[at * 3..at * 3 + 3].fill(grey);
             }
         }
         ColorType::GrayscaleAlpha => {
-            for at in (0..decoded / 2).rev() {
+            for at in (0..decoded_size / 2).rev() {
                 let (grey, alpha) = (buffer[at * 2], buffer[at * 2 + 1]);
                 buffer[at * 4..at * 4 + 4].copy_from_slice(&[grey, grey, grey, alpha]);
             }
