@@ -49,46 +49,46 @@ pub fn read(bytes: &[u8]) -> Result<Read, PngProblem> {
         ColorType::Rgba => (4, PixelFormat::Rgba8),
         ColorType::Indexed => return Err(PngProblem::Corrupt),
     };
-    // Both sizes count: the decoded buffer and the raster it is widened into (grey x3, grey-alpha x2 more).
-    let wanted = usize::try_from(width)
+    // Both sizes count; ONE buffer of the final size holds the decoded rows at its front and is widened in place (grey x3, grey-alpha x2).
+    let decoded = usize::try_from(width)
         .ok()
         .and_then(|w| w.checked_mul(usize::try_from(height).ok()?))
         .and_then(|pixels| pixels.checked_mul(channels))
         .filter(|size| *size <= MAX_BYTES)
         .ok_or(PngProblem::TooLarge)?;
-    Raster::byte_count(width, height, output)
+    let total = Raster::byte_count(width, height, output)
         .filter(|size| *size <= MAX_BYTES)
         .ok_or(PngProblem::TooLarge)?;
-    let mut buffer = vec![0; wanted];
+    let mut buffer = vec![0; total];
     let frame = reader
-        .next_frame(&mut buffer)
+        .next_frame(&mut buffer[..decoded])
         .map_err(|_| PngProblem::Corrupt)?;
-    buffer.truncate(frame.buffer_size());
-    let (format, pixels) = widen(color, buffer);
-    let raster = Raster::new(width, height, format, pixels).map_err(|_| PngProblem::Corrupt)?;
+    if frame.buffer_size() != decoded {
+        return Err(PngProblem::Corrupt);
+    }
+    widen_in_place(color, &mut buffer, decoded);
+    let raster = Raster::new(width, height, output, buffer).map_err(|_| PngProblem::Corrupt)?;
     Ok(Read {
         raster,
         depth_reduced,
     })
 }
 
-/// Grey becomes red = green = blue; the rest is already rgb or rgba.
-fn widen(color: ColorType, bytes: Vec<u8>) -> (PixelFormat, Vec<u8>) {
+/// Grey becomes red = green = blue, from the back so no byte is overwritten before it is read; the rest is already rgb or rgba.
+fn widen_in_place(color: ColorType, buffer: &mut [u8], decoded: usize) {
     match color {
-        ColorType::Grayscale => (
-            PixelFormat::Rgb8,
-            bytes.iter().flat_map(|&g| [g, g, g]).collect(),
-        ),
-        ColorType::GrayscaleAlpha => (
-            PixelFormat::Rgba8,
-            bytes
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .flat_map(|[grey, alpha]| [*grey, *grey, *grey, *alpha])
-                .collect(),
-        ),
-        ColorType::Rgba => (PixelFormat::Rgba8, bytes),
-        _ => (PixelFormat::Rgb8, bytes),
+        ColorType::Grayscale => {
+            for at in (0..decoded).rev() {
+                let grey = buffer[at];
+                buffer[at * 3..at * 3 + 3].fill(grey);
+            }
+        }
+        ColorType::GrayscaleAlpha => {
+            for at in (0..decoded / 2).rev() {
+                let (grey, alpha) = (buffer[at * 2], buffer[at * 2 + 1]);
+                buffer[at * 4..at * 4 + 4].copy_from_slice(&[grey, grey, grey, alpha]);
+            }
+        }
+        _ => {}
     }
 }
