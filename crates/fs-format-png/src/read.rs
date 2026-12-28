@@ -42,17 +42,21 @@ pub fn read(bytes: &[u8]) -> Result<Read, PngProblem> {
         return Err(PngProblem::TooLarge);
     }
     let (color, _) = reader.output_color_type();
-    let channels = match color {
-        ColorType::Grayscale => 1,
-        ColorType::GrayscaleAlpha => 2,
-        ColorType::Rgb => 3,
-        ColorType::Rgba => 4,
+    let (channels, output) = match color {
+        ColorType::Grayscale => (1, PixelFormat::Rgb8),
+        ColorType::GrayscaleAlpha => (2, PixelFormat::Rgba8),
+        ColorType::Rgb => (3, PixelFormat::Rgb8),
+        ColorType::Rgba => (4, PixelFormat::Rgba8),
         ColorType::Indexed => return Err(PngProblem::Corrupt),
     };
+    // Both sizes count: the decoded buffer and the raster it is widened into (grey x3, grey-alpha x2 more).
     let wanted = usize::try_from(width)
         .ok()
         .and_then(|w| w.checked_mul(usize::try_from(height).ok()?))
         .and_then(|pixels| pixels.checked_mul(channels))
+        .filter(|size| *size <= MAX_BYTES)
+        .ok_or(PngProblem::TooLarge)?;
+    Raster::byte_count(width, height, output)
         .filter(|size| *size <= MAX_BYTES)
         .ok_or(PngProblem::TooLarge)?;
     let mut buffer = vec![0; wanted];

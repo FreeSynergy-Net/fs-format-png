@@ -122,3 +122,30 @@ fn a_header_that_claims_a_huge_picture_is_refused_before_any_buffer() {
     let problem = read(&file).unwrap_err();
     assert!(matches!(problem, PngProblem::TooLarge | PngProblem::NotPng));
 }
+
+/// The checksum of the IHDR chunk (CRC-32 of its name and data), so a doctored header is still a valid chunk.
+fn crc32(bytes: &[u8]) -> u32 {
+    let mut crc = u32::MAX;
+    for byte in bytes {
+        crc ^= u32::from(*byte);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+#[test]
+fn a_large_grey_file_is_refused_before_the_widened_buffer_exists() {
+    // Grey 16384 x 16384 is 256 MiB decoded (inside the cap) but 768 MiB as rgb8: refused by the size of the OUTPUT.
+    let mut file = encode(1, 1, ColorType::Grayscale, BitDepth::Eight, None, &[0]);
+    file[16..20].copy_from_slice(&16_384u32.to_be_bytes());
+    file[20..24].copy_from_slice(&16_384u32.to_be_bytes());
+    let crc = crc32(&file[12..29]);
+    file[29..33].copy_from_slice(&crc.to_be_bytes());
+    assert_eq!(read(&file), Err(PngProblem::TooLarge));
+}
