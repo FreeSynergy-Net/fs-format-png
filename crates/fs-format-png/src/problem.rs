@@ -10,6 +10,8 @@ use std::fmt;
 pub enum PngProblem {
     /// The encoder refused the picture.
     Encode,
+    /// The pixel format of the picture is one this writer does not know.
+    UnsupportedFormat,
     /// The bytes are no PNG (no signature or no readable header).
     NotPng,
     /// The picture is above the ceiling of the raster.
@@ -26,6 +28,7 @@ impl PngProblem {
     pub const fn word(self) -> &'static str {
         match self {
             Self::Encode => "png-encode",
+            Self::UnsupportedFormat => "png-unsupported-format",
             Self::NotPng => "png-not-png",
             Self::TooLarge => "png-too-large",
             Self::Animated => "png-animated",

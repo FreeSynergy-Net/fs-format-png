@@ -5,3 +5,6 @@
 - [ ] Pin `fs-object-raster` to the registry version once it is indexed (CI patches a git rev meanwhile)
 - [ ] The Screenshot object stores its picture through this package
 - [ ] A3/A4 security rows on the reader before any tag
+- [ ] The Format trait impl of this package (with the directory entry): record here when it comes (A1 K1)
+- [ ] A fixed sRGB chunk instead of the doc line, if a viewer needs it (A1 K2)
+- [ ] A row for the refused unknown pixel format once the raster has a second non-exhaustive step to test with

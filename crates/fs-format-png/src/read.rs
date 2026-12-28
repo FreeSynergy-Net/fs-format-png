@@ -78,8 +78,10 @@ fn widen(color: ColorType, bytes: Vec<u8>) -> (PixelFormat, Vec<u8>) {
         ColorType::GrayscaleAlpha => (
             PixelFormat::Rgba8,
             bytes
-                .chunks_exact(2)
-                .flat_map(|pair| [pair[0], pair[0], pair[0], pair[1]])
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .flat_map(|[grey, alpha]| [*grey, *grey, *grey, *alpha])
                 .collect(),
         ),
         ColorType::Rgba => (PixelFormat::Rgba8, bytes),
