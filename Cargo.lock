@@ -67,7 +67,7 @@ dependencies = [
 [[package]]
 name = "fs-object-raster"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-object-raster?rev=4fcca274e2803f30d859be729f7db6e1c2c7c58e#4fcca274e2803f30d859be729f7db6e1c2c7c58e"
+source = "git+https://github.com/FreeSynergy-Net/fs-object-raster?rev=2f92ca2d74e3fdd9d71827547db44b84939dd159#2f92ca2d74e3fdd9d71827547db44b84939dd159"
 
 [[package]]
 name = "miniz_oxide"
