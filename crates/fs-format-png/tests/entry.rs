@@ -4,7 +4,7 @@ use fs_format_png::{MEDIA_TYPE, PixelFormat, Raster, SIGNATURE, entry, write};
 
 #[test]
 fn the_entry_can_be_carried() {
-    assert!(entry().faults().is_empty());
+    assert_eq!(entry().faults(), Vec::new());
 }
 
 #[test]
