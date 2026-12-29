@@ -4,3 +4,4 @@ index = "https://github.com/FreeSynergy-Net/fs-crates"
 
 [patch.freesynergy]
 fs-object-raster = { git = "https://github.com/FreeSynergy-Net/fs-object-raster", rev = "370130b8a5fd8dfd5996144a82dd9dd318d68a7c" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "cb1d14a0bc8615a664feea41bf6e6284ed5fd924" }

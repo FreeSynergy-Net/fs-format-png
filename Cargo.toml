@@ -12,6 +12,9 @@ publish = ["freesynergy"]
 version = "0.1.0"
 
 [workspace.dependencies]
+# The declaration words (FormatSpec, MagicRule) and the media type (registry crates of ours; CI patches git revs until indexed).
+fs-core-format = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
 # The raw picture value shared with the other picture formats (a registry crate of ours; CI patches it from a git rev until it is indexed).
 fs-object-raster = { version = "0.1.0", registry = "freesynergy" }
 # Foreign code, used unchanged, default features off (no unstable, no benchmarks).
